@@ -1,5 +1,12 @@
 namespace argocd.applications;
 
+internal static class OpenMetadataChart
+{
+    // Both charts ship in lockstep; the dependency chart pins the matching
+    // ingestion image, so keep them on the same release.
+    public const string Version = "2.0.10";
+}
+
 public class OpenMetadataDependencies
 {
     public OpenMetadataDependencies(Kubernetes.Provider provider, ArgoApplicationSettings settings)
@@ -8,7 +15,7 @@ public class OpenMetadataDependencies
             .AddSource(ApplicationType.Helm)
             .RepoUrl("https://helm.open-metadata.org/")
             .Chart("openmetadata-dependencies")
-            .Branch("1.12.1")
+            .Branch(OpenMetadataChart.Version)
             .AddValueFile($"$values/{settings.ManifestRoot}/openmetadata-dependencies/values.yaml")
             .AddSource(ApplicationType.Yaml)
             .AsValueSource("values")
@@ -28,7 +35,7 @@ public class OpenMetadata
             .AddSource(ApplicationType.Helm)
             .RepoUrl("https://helm.open-metadata.org/")
             .Chart("openmetadata")
-            .Branch("1.12.1")
+            .Branch(OpenMetadataChart.Version)
             .AddValueFile($"$values/{settings.ManifestRoot}/openmetadata/values.yaml")
             .AddSource(ApplicationType.Yaml)
             .AsValueSource("values")

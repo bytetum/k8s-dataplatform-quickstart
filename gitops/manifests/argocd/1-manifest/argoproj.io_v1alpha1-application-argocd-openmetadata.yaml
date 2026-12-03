@@ -16,7 +16,7 @@ spec:
       valueFiles:
       - $values/gitops/manifests/openmetadata/values.yaml
     repoURL: https://helm.open-metadata.org/
-    targetRevision: 1.12.1
+    targetRevision: 2.0.10
   - directory:
       recurse: true
     path: gitops/manifests/openmetadata

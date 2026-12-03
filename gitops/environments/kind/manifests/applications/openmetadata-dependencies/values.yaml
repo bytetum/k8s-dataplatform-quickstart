@@ -1,24 +1,27 @@
-global:
-  security:
-    allowInsecureImages: true
-
+# Dependency chart 2.0.x replaces Bitnami MySQL 8.0 with the official MySQL
+# 8.4 image in a new `mysql-84` StatefulSet and `data-mysql-84-0` PVC.  The old
+# Bitnami volume is never reused; see the runbook before syncing over an
+# existing 1.x install.
 mysql:
   enabled: true
   fullnameOverride: mysql
   architecture: standalone
   image:
-    registry: docker.io
-    repository: bitnamilegacy/mysql
-    tag: 8.0.37-debian-12-r2
     pullPolicy: IfNotPresent
   auth:
     username: openmetadata_user
     database: openmetadata_db
     existingSecret: mysql-secrets
-  # Airflow has its own metadata schema while sharing the local MySQL pod.
+  # The official entrypoint creates openmetadata_db and openmetadata_user from
+  # auth.* and the ExternalSecret.  Override both upstream scripts by key (null
+  # does not reliably drop parent defaults for a subchart): theirs recreate the
+  # same database/user and add airflow_user, all with committed passwords.
   initdbScripts:
-    01-airflow.sql: |
-      CREATE DATABASE IF NOT EXISTS airflow_db;
+    init_openmetadata_db_scripts.sql: |
+      -- openmetadata_db and openmetadata_user come from mysql.auth.*.
+    # Airflow has its own metadata schema while sharing the local MySQL pod.
+    init_airflow_db_scripts.sql: |
+      CREATE DATABASE IF NOT EXISTS airflow_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
       GRANT ALL PRIVILEGES ON airflow_db.* TO 'openmetadata_user'@'%';
       FLUSH PRIVILEGES;
   primary:
@@ -60,13 +63,14 @@ opensearch:
 
 airflow:
   enabled: true
-  # Let the chart generate its own webserver key; credentials used by the
-  # OpenMetadata client and metadata DB come from ExternalSecrets.
-  webserverSecretKey: ""
+  # Airflow 3 signs API sessions with apiSecretKey.  Clear the parent chart's
+  # committed default so the Airflow chart generates one; credentials used by
+  # the OpenMetadata client and metadata DB come from ExternalSecrets.
+  apiSecretKey: ""
   images:
     airflow:
       repository: docker.getcollate.io/openmetadata/ingestion
-      tag: 1.12.1
+      tag: "2.0.10"
       pullPolicy: IfNotPresent
   executor: LocalExecutor
   env:
@@ -74,8 +78,6 @@ airflow:
       value: airflow.api.auth.backend.session,airflow.api.auth.backend.basic_auth
     - name: AIRFLOW__OPENMETADATA_AIRFLOW_APIS__DAG_GENERATED_CONFIGS
       value: /opt/airflow/dags
-    - name: _PIP_ADDITIONAL_REQUIREMENTS
-      value: apache-airflow-providers-fab==2.4.4
   scheduler:
     resources:
       requests:
@@ -84,17 +86,8 @@ airflow:
       limits:
         cpu: 500m
         memory: 768Mi
-  webserver:
-    enabled: false
-    resources:
-      requests:
-        cpu: 100m
-        memory: 256Mi
-      limits:
-        cpu: 500m
-        memory: 768Mi
+  createUserJob:
     defaultUser:
-      enabled: true
       role: Admin
       username: admin
       email: admin@example.com
@@ -103,7 +96,6 @@ airflow:
       # The create-user args below read the actual password from
       # AIRFLOW_ADMIN_PASSWORD instead of rendering a credential here.
       password: ""
-  createUserJob:
     resources:
       requests:
         cpu: 50m
@@ -128,15 +120,15 @@ airflow:
         airflow {{ semverCompare ">=2.0.0" .Values.airflowVersion | ternary "users create" "create_user" }} "$@" -p "$AIRFLOW_ADMIN_PASSWORD"
       - --
       - -r
-      - "{{ .Values.webserver.defaultUser.role }}"
+      - "{{ .Values.createUserJob.defaultUser.role }}"
       - -u
-      - "{{ .Values.webserver.defaultUser.username }}"
+      - "{{ .Values.createUserJob.defaultUser.username }}"
       - -e
-      - "{{ .Values.webserver.defaultUser.email }}"
+      - "{{ .Values.createUserJob.defaultUser.email }}"
       - -f
-      - "{{ .Values.webserver.defaultUser.firstName }}"
+      - "{{ .Values.createUserJob.defaultUser.firstName }}"
       - -l
-      - "{{ .Values.webserver.defaultUser.lastName }}"
+      - "{{ .Values.createUserJob.defaultUser.lastName }}"
   migrateDatabaseJob:
     resources:
       requests:

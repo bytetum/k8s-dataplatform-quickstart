@@ -330,6 +330,24 @@ Check Docker Desktop headroom before every gate. `Synced` is not sufficient:
 require healthy Applications, ready ExternalSecrets, no pending/crash-looping
 pods, and a profile-specific end-to-end smoke test.
 
+### OpenMetadata 2.0
+
+Both OpenMetadata charts are pinned to 2.0.10 in
+`gitops/argocd/applications/OpenMetadata.cs`. The 2.0 dependency chart swaps
+Bitnami MySQL 8.0 for the official MySQL 8.4 image in a new `mysql-84`
+StatefulSet with a new `data-mysql-84-0` PVC; the old `data-mysql-0` volume is
+never mounted. Argo CD renders with `helm template`, so the chart's upgrade guard
+(`mysql.migration.backupAndRestoreCompleted`) does not stop a sync.
+
+- Fresh install: sync `openmetadata-dependencies`, then `openmetadata`.
+- Existing 1.x install: syncing starts on an empty catalog and Airflow database.
+  To keep metadata, `mysqldump` `openmetadata_db` from the old pod before the
+  sync, restore it into `mysql-84-0`, then sync `openmetadata` so its migration
+  hook upgrades the schema. Never start MySQL 8.0 on the 8.4 data directory.
+  Delete the orphaned `data-mysql-0` PVC once the new instance is verified.
+- After either path: run Settings → Applications → Search Indexing, then
+  redeploy every ingestion pipeline so Airflow regenerates its DAGs.
+
 For loopback-only Argo CD access:
 
 ```bash

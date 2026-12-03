@@ -16,7 +16,7 @@ spec:
       valueFiles:
       - $values/gitops/environments/kind/manifests/applications/openmetadata/values.yaml
     repoURL: https://helm.open-metadata.org/
-    targetRevision: 1.12.1
+    targetRevision: 2.0.10
   - directory:
       exclude: values.yaml
       recurse: true
