@@ -86,7 +86,15 @@ airflow:
       limits:
         cpu: 500m
         memory: 768Mi
+  # Argo CD maps Helm post-install hooks to PostSync, which only runs after the
+  # Airflow pods are healthy, but those pods wait for the migration: render the
+  # jobs as Argo hooks instead.  Migrate during Sync; create the admin once the
+  # api-server is up.
   createUserJob:
+    useHelmHooks: false
+    jobAnnotations:
+      argocd.argoproj.io/hook: PostSync
+      argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     defaultUser:
       role: Admin
       username: admin
@@ -130,6 +138,10 @@ airflow:
       - -l
       - "{{ .Values.createUserJob.defaultUser.lastName }}"
   migrateDatabaseJob:
+    useHelmHooks: false
+    jobAnnotations:
+      argocd.argoproj.io/hook: Sync
+      argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     resources:
       requests:
         cpu: 50m
