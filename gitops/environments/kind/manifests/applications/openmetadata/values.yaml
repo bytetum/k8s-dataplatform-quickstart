@@ -1,0 +1,47 @@
+openmetadata:
+  config:
+    # Ingestion runs as Kubernetes Jobs supervised by the OMJob operator, so no
+    # Airflow is deployed; the operator still records pipeline status when an
+    # ingestion pod is OOMKilled or deleted.
+    pipelineServiceClientConfig:
+      enabled: true
+      type: k8s
+      k8s:
+        namespace: lakehouse-openmetadata
+        ingestionImage: docker.getcollate.io/openmetadata/ingestion-base:2.0.10
+        imagePullPolicy: IfNotPresent
+        useOMJobOperator: true
+        ttlSecondsAfterFinished: 3600
+        backoffLimit: 2
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            cpu: "1"
+            memory: 2Gi
+    database:
+      auth:
+        password:
+          secretRef: mysql-secrets
+          secretKey: openmetadata-mysql-password
+
+omjobOperator:
+  enabled: true
+  env:
+    watchNamespaces: lakehouse-openmetadata
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
+resources:
+  requests:
+    cpu: 150m
+    memory: 512Mi
+  limits:
+    cpu: 750m
+    memory: 1280Mi

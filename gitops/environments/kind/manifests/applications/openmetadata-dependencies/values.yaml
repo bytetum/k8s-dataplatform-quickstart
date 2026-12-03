@@ -1,0 +1,66 @@
+# Dependency chart 2.0.x replaces Bitnami MySQL 8.0 with the official MySQL
+# 8.4 image in a new `mysql-84` StatefulSet and `data-mysql-84-0` PVC.  The old
+# Bitnami volume is never reused; see the runbook before syncing over an
+# existing 1.x install.
+mysql:
+  enabled: true
+  fullnameOverride: mysql
+  architecture: standalone
+  image:
+    pullPolicy: IfNotPresent
+  auth:
+    username: openmetadata_user
+    database: openmetadata_db
+    existingSecret: mysql-secrets
+  # The official entrypoint creates openmetadata_db and openmetadata_user from
+  # auth.* and the ExternalSecret.  Override both upstream scripts by key (null
+  # does not reliably drop parent defaults for a subchart): theirs recreate the
+  # same database/user and add airflow_user, all with committed passwords.
+  initdbScripts:
+    init_openmetadata_db_scripts.sql: |
+      -- openmetadata_db and openmetadata_user come from mysql.auth.*.
+    init_airflow_db_scripts.sql: |
+      -- No Airflow: ingestion runs as OMJobs (see the openmetadata values).
+  primary:
+    extraFlags: "--sort_buffer_size=10M"
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: 500m
+        memory: 768Mi
+    persistence:
+      enabled: true
+      size: 2Gi
+
+opensearch:
+  enabled: true
+  clusterName: opensearch
+  fullnameOverride: opensearch
+  nodeGroup: ""
+  imagePullPolicy: IfNotPresent
+  opensearchJavaOpts: "-Xmx512m -Xms512m"
+  persistence:
+    enabled: true
+    size: 2Gi
+  protocol: http
+  config:
+    opensearch.yml: |
+      plugins.security.disabled: true
+      indices.query.bool.max_clause_count: 4096
+  singleNode: true
+  # OpenSearch 3.x plugins add direct and native memory beyond the 512m heap;
+  # 1Gi was OOMKilled at the container limit.  The request is unchanged.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      cpu: 750m
+      memory: 1536Mi
+
+# OpenMetadata runs ingestion as Kubernetes Jobs through the OMJob operator
+# (pipelineServiceClientConfig.type k8s), so Airflow is not deployed.
+airflow:
+  enabled: false
