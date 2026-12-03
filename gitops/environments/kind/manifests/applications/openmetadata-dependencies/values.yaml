@@ -79,6 +79,8 @@ airflow:
     - name: AIRFLOW__OPENMETADATA_AIRFLOW_APIS__DAG_GENERATED_CONFIGS
       value: /opt/airflow/dags
   scheduler:
+    annotations:
+      argocd.argoproj.io/sync-wave: "2"
     resources:
       requests:
         cpu: 100m
@@ -87,9 +89,9 @@ airflow:
         cpu: 500m
         memory: 768Mi
   # Argo CD maps Helm post-install hooks to PostSync, which only runs after the
-  # Airflow pods are healthy, but those pods wait for the migration: render the
-  # jobs as Argo hooks instead.  Migrate during Sync; create the admin once the
-  # api-server is up.
+  # Airflow pods are healthy, but those pods wait for the migration.  Order it
+  # explicitly: MySQL and secrets (wave 0), migration hook (wave 1), Airflow
+  # components (wave 2), then the admin user once the api-server is up.
   createUserJob:
     useHelmHooks: false
     jobAnnotations:
@@ -142,6 +144,7 @@ airflow:
     jobAnnotations:
       argocd.argoproj.io/hook: Sync
       argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+      argocd.argoproj.io/sync-wave: "1"
     resources:
       requests:
         cpu: 50m
@@ -153,6 +156,8 @@ airflow:
     enabled: false
   dagProcessor:
     enabled: true
+    annotations:
+      argocd.argoproj.io/sync-wave: "2"
     resources:
       requests:
         cpu: 100m
@@ -176,10 +181,15 @@ airflow:
     persistence:
       enabled: true
       size: 1Gi
+      # local-path binds on first consumer; keep the Pending claim out of wave 0.
+      annotations:
+        argocd.argoproj.io/sync-wave: "2"
   logs:
     persistence:
       enabled: false
   apiServer:
+    annotations:
+      argocd.argoproj.io/sync-wave: "2"
     resources:
       requests:
         cpu: 100m
