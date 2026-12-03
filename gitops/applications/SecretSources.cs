@@ -15,7 +15,6 @@ internal static class SecretSources
     public const string PolarisRootPassword = "polaris-root-password";
     public const string PricefilesDatabaseCredentials = "pricefiles-db-credentials";
     public const string OpenMetadataDatabaseCredentials = "openmetadata-database-credentials";
-    public const string OpenMetadataAirflowCredentials = "openmetadata-airflow-credentials";
     public const string MarquezDatabaseCredentials = "marquez-database-credentials";
     public const string SchemaRegistryCredentials = "schema-registry-credentials";
     public const string WarpstreamAgentApiKey = "warpstream-agent-api-key";

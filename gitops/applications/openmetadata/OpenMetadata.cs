@@ -6,8 +6,8 @@ namespace applications.openmetadata;
 
 /// <summary>
 /// Materializes the OpenMetadata dependency credentials from the local source
-/// store.  The dependency chart and Airflow consume these existing Secrets;
-/// no database or Airflow password is committed in values files.
+/// store.  The dependency chart and server consume this existing Secret; no
+/// database password is committed in values files.
 /// </summary>
 internal sealed class OpenMetadataDatabase : ComponentResource
 {
@@ -54,85 +54,6 @@ internal sealed class OpenMetadataDatabase : ComponentResource
                     Extract = new ExternalSecretSpecDataFromExtractArgs
                     {
                         Key = SecretSources.OpenMetadataDatabaseCredentials,
-                    },
-                },
-            },
-        }, new CustomResourceOptions
-        {
-            Provider = provider,
-            Parent = this,
-        });
-
-        _ = new ExternalSecret("airflow-secrets", new()
-        {
-            Metadata = new ObjectMetaArgs
-            {
-                Name = "airflow-secrets",
-                Namespace = Constants.OpenMetadataNamespace,
-            },
-            Spec = new ExternalSecretSpecArgs
-            {
-                SecretStoreRef = new ExternalSecretSpecSecretStoreRefArgs
-                {
-                    Name = SecretSources.StoreName,
-                    Kind = "ClusterSecretStore",
-                },
-                Target = new ExternalSecretSpecTargetArgs
-                {
-                    Name = "airflow-secrets",
-                    Template = new ExternalSecretSpecTargetTemplateArgs
-                    {
-                        Data = new Dictionary<string, string>
-                        {
-                            ["openmetadata-airflow-password"] = "{{ .password }}",
-                            ["AIRFLOW_ADMIN_PASSWORD"] = "{{ .password }}",
-                        },
-                    },
-                },
-                DataFrom = new ExternalSecretSpecDataFromArgs
-                {
-                    Extract = new ExternalSecretSpecDataFromExtractArgs
-                    {
-                        Key = SecretSources.OpenMetadataAirflowCredentials,
-                    },
-                },
-            },
-        }, new CustomResourceOptions
-        {
-            Provider = provider,
-            Parent = this,
-        });
-
-        _ = new ExternalSecret("airflow-metadata-secret", new()
-        {
-            Metadata = new ObjectMetaArgs
-            {
-                Name = "airflow-metadata-secret",
-                Namespace = Constants.OpenMetadataNamespace,
-            },
-            Spec = new ExternalSecretSpecArgs
-            {
-                SecretStoreRef = new ExternalSecretSpecSecretStoreRefArgs
-                {
-                    Name = SecretSources.StoreName,
-                    Kind = "ClusterSecretStore",
-                },
-                Target = new ExternalSecretSpecTargetArgs
-                {
-                    Name = "airflow-metadata-secret",
-                    Template = new ExternalSecretSpecTargetTemplateArgs
-                    {
-                        Data = new Dictionary<string, string>
-                        {
-                            ["connection"] = "{{ .connection }}",
-                        },
-                    },
-                },
-                DataFrom = new ExternalSecretSpecDataFromArgs
-                {
-                    Extract = new ExternalSecretSpecDataFromExtractArgs
-                    {
-                        Key = SecretSources.OpenMetadataAirflowCredentials,
                     },
                 },
             },

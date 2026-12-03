@@ -36,7 +36,7 @@ Profiles:
   query-lineage  Core requirements; Trino and Marquez add no source inputs.
   processing  Core plus Flink source Secrets.
   integration Core plus Flink and Kafka Connect source Secrets.
-  full        Integration requirements plus dedicated OpenMetadata and Airflow inputs.
+  full        Integration requirements plus dedicated OpenMetadata inputs.
 
 The script accepts only the kind-kind context, never displays secret
 values, and requires the local environment file and referenced PEM files to be
@@ -264,9 +264,6 @@ seed_openmetadata_secrets() {
     seed_literal_secret "openmetadata-database-credentials" \
         "root-password" "$(get_required_value OPENMETADATA_MYSQL_ROOT_PASSWORD)" \
         "password" "$(get_required_value OPENMETADATA_MYSQL_PASSWORD)"
-    seed_literal_secret "openmetadata-airflow-credentials" \
-        "password" "$(get_required_value OPENMETADATA_AIRFLOW_PASSWORD)" \
-        "connection" "$(get_required_value OPENMETADATA_AIRFLOW_METADATA_CONNECTION)"
 }
 
 parse_args "$@"
