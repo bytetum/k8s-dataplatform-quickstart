@@ -53,13 +53,15 @@ opensearch:
       plugins.security.disabled: true
       indices.query.bool.max_clause_count: 4096
   singleNode: true
+  # OpenSearch 3.x plugins add direct and native memory beyond the 512m heap;
+  # 1Gi was OOMKilled at the container limit.  The request is unchanged.
   resources:
     requests:
       cpu: 100m
       memory: 512Mi
     limits:
       cpu: 750m
-      memory: 1Gi
+      memory: 1536Mi
 
 airflow:
   enabled: true
@@ -81,13 +83,15 @@ airflow:
   scheduler:
     annotations:
       argocd.argoproj.io/sync-wave: "2"
+    # LocalExecutor runs ingestion tasks inside the scheduler container; 768Mi
+    # was OOMKilled at the container limit.  The request is unchanged.
     resources:
       requests:
         cpu: 100m
         memory: 256Mi
       limits:
         cpu: 500m
-        memory: 768Mi
+        memory: 1536Mi
   # Argo CD maps Helm post-install hooks to PostSync, which only runs after the
   # Airflow pods are healthy, but those pods wait for the migration.  Order it
   # explicitly: MySQL and secrets (wave 0), migration hook (wave 1), Airflow
